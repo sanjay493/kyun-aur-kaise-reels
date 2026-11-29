@@ -46,6 +46,9 @@ THEMES = {
     # family / home life: warm maroon-brown with a soft amber accent
     "family": dict(name="FAMILY & HOME", bg1=(92, 40, 36), bg2=(48, 30, 66), accent=(255, 176, 90),
                    ink=(255, 255, 255), soft=(240, 200, 185), grid=False),
+    # India Explained (history, geography, civics): deep navy-indigo with a saffron accent (added 29 Nov 2026)
+    "india":  dict(name="INDIA EXPLAINED", bg1=(22, 42, 96), bg2=(18, 64, 70), accent=(255, 160, 60),
+                   ink=(255, 255, 255), soft=(185, 205, 235), grid=False),
 }
 
 # ---------- easing ----------
