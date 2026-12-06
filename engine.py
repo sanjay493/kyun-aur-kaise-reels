@@ -150,7 +150,9 @@ def subtitle(d, words, idx, theme, y_top=1240):
         if len(cur) >= 7 or w.endswith(('.', '?', '!', ',')) and len(cur) >= 3:
             groups.append(cur); cur = []
     if cur: groups.append(cur)
-    g = next((g for g in groups if idx in g), groups[-1] if idx >= len(words) else groups[0])
+    # idx < 0 means the voice has finished: hold the scene's LAST line (no highlight) instead of
+    # jumping back to the first one (fixed 6 Dec 2026)
+    g = next((g for g in groups if idx in g), groups[-1] if (idx >= len(words) or idx < 0) else groups[0])
     f = font(68, "bold")
     lines, line, wmax = [], [], 950
     for i in g:
