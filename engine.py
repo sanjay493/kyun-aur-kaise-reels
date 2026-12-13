@@ -94,9 +94,10 @@ def chrome(d, theme, frac):
     text_c(d, (W / 2, 215), HANDLE, font(30, "reg"), theme["soft"])
 
 # ---------- character: "Chintu" ----------
-def character(d, cx, cy, mouth, blink, theme, s=1.0, talk=0.0, happy=0.0):
+def character(d, cx, cy, mouth, blink, theme, s=1.0, talk=0.0, happy=0.0, curious=0.0):
     """talk (0-1): how animated Chintu is right now; lifts the eyebrows and nods the head slightly.
-    happy (0-1): a closed-mouth smile with happy eyes, used once the takeaway line has been said."""
+    happy (0-1): a closed-mouth smile with happy eyes, used once the takeaway line has been said.
+    curious (0-1): a "?" thought bubble beside the head, used while the opening question is asked."""
     skin, hair, shirt = (240, 190, 150), (35, 25, 25), (250, 250, 255)
     r = 95 * s
     body_cy = cy
@@ -130,6 +131,17 @@ def character(d, cx, cy, mouth, blink, theme, s=1.0, talk=0.0, happy=0.0):
         d.line([(x + 14 * s * o, cy - 17 * s - lift), (x - 14 * s * o, cy - 20 * s - lift)], fill=hair, width=int(5 * s))
     d.ellipse([cx - 62 * s, cy + 22 * s, cx - 42 * s, cy + 36 * s], fill=(245, 150, 140))  # cheeks
     d.ellipse([cx + 42 * s, cy + 22 * s, cx + 62 * s, cy + 36 * s], fill=(245, 150, 140))
+    # curious: "?" thought bubble that pops up beside the head (added 13 Dec 2026)
+    if curious > 0.02:
+        g = pop(curious)
+        bx, by2, br = cx + 175 * s, cy - 130 * s, 44 * s * g
+        for k, (ox, oy, rr) in enumerate(((-70, 58, 8), (-46, 34, 12))):  # trailing dots, outside the head
+            rr = rr * s * g
+            d.ellipse([bx + ox * s - rr, by2 + oy * s - rr, bx + ox * s + rr, by2 + oy * s + rr], fill=(255, 255, 255))
+        d.ellipse([bx - br, by2 - br, bx + br, by2 + br], fill=(255, 255, 255))
+        if g > 0.3:
+            d.text((bx, by2 + 2 * s), "?", font=font(max(1, int(56 * s * g)), "bold"), fill=theme["accent"],
+                   anchor="mm", stroke_width=max(1, int(2 * s)), stroke_fill=(25, 25, 40))
     # mouth: talking mouth, or a smile that widens with `happy` (added 22 Nov 2026)
     if happy > 0.05 and mouth < 0.25:
         w, h = (18 + 14 * happy) * s, (10 + 14 * happy) * s
@@ -277,7 +289,9 @@ def render(module, out_path, workdir):
             talk = clamp(float(np.sqrt(np.mean(seg2 ** 2))) * 7) if len(seg2) else 0
             # last scene: Chintu smiles once the takeaway has been said
             happy = ease((t - tm["speech1"] + 0.05) / 0.2) if i == len(scenes) - 1 else 0.0
-            character(d, 170, 1640, clamp(loud * 9), blink, theme, 0.85, talk, happy)
+            # first scene: Chintu looks curious while the opening question is asked, then settles
+            curious = clamp((t - 0.15) / 0.35) * (1 - clamp((t - tm["T"] + 0.3) / 0.25)) if i == 0 else 0.0
+            character(d, 170, 1640, clamp(loud * 9), blink, theme, 0.85, talk, happy, curious)
             proc.stdin.write(frame.tobytes())
         proc.stdin.close()
         if proc.wait() != 0: raise RuntimeError("ffmpeg failed on scene %d" % i)
@@ -310,5 +324,6 @@ def still(module, sc_index, t, out_png):
     words = words_of(sc.get("show", sc["say"]))
     subtitle(d, words, 2, theme)
     last = sc_index == len(module.SCENES) - 1  # preview the end-of-video smile on the last scene
-    character(d, 170, 1640, 0.0 if last else 0.5, False, theme, 0.85, 0.0 if last else 1.0, 1.0 if last else 0.0)
+    character(d, 170, 1640, 0.0 if last else 0.5, False, theme, 0.85, 0.0 if last else 1.0, 1.0 if last else 0.0,
+              1.0 if sc_index == 0 else 0.0)  # preview the curious look on the opening scene
     frame.save(out_png)
