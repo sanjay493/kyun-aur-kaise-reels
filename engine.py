@@ -83,10 +83,16 @@ def background(theme):
     return img
 
 # ---------- header / chrome ----------
-def chrome(d, theme, frac):
+def chrome(d, theme, frac, marks=()):
     # progress bar
     d.rounded_rectangle([60, 70, W - 60, 82], 6, fill=(255, 255, 255, 40))
     d.rounded_rectangle([60, 70, 60 + max(12, int((W - 120) * frac)), 82], 6, fill=theme["accent"])
+    # scene ticks (added 20 Dec 2026): a small dot at each scene boundary; dots the bar has passed fill in
+    for m in marks:
+        x = 60 + (W - 120) * m
+        done = frac >= m
+        d.ellipse([x - 9, 67, x + 9, 85], fill=theme["accent"] if done else (60, 60, 80),
+                  outline=(255, 255, 255, 230 if done else 120), width=3)
     f = font(34, "semi")
     tw = d.textlength(theme["name"], font=f)
     d.rounded_rectangle([W / 2 - tw / 2 - 30, 115, W / 2 + tw / 2 + 30, 175], 30, fill=theme["accent"])
@@ -250,6 +256,7 @@ def render(module, out_path, workdir):
     sf.write(os.path.join(workdir, "mix.wav"), mix.astype(np.float32), sr)
 
     bg = background(theme)
+    marks = list(np.cumsum([x["T"] for x in timing])[:-1] / total)
     elapsed, files = 0.0, []
     for i, (sc, tm) in enumerate(zip(scenes, timing)):
         words = words_of(sc.get("show", sc["say"]))
@@ -275,7 +282,7 @@ def render(module, out_path, workdir):
                 layer = layer.transform(layer.size, Image.AFFINE, (1, 0, 0, 0, 1, -40 * (1 - a)))
             frame.paste(layer, (0, 0), layer)
             d = ImageDraw.Draw(frame, "RGBA")
-            chrome(d, theme, gt / total)
+            chrome(d, theme, gt / total, marks)
             # word index from speech progress
             sp = (t - tm["speech0"]) / (tm["speech1"] - tm["speech0"])
             idx = int(np.searchsorted(cw, sp)) if sp >= 0 else 0
@@ -320,7 +327,8 @@ def still(module, sc_index, t, out_png):
     sc["draw"](layer, ImageDraw.Draw(layer, "RGBA"), t, 5.0, theme)
     frame.paste(layer, (0, 0), layer)
     d = ImageDraw.Draw(frame, "RGBA")
-    chrome(d, theme, 0.4)
+    n = len(module.SCENES)
+    chrome(d, theme, 0.4, [k / n for k in range(1, n)])  # preview evenly spaced scene ticks
     words = words_of(sc.get("show", sc["say"]))
     subtitle(d, words, 2, theme)
     last = sc_index == len(module.SCENES) - 1  # preview the end-of-video smile on the last scene
