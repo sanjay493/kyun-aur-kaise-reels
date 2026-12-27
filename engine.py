@@ -99,6 +99,17 @@ def chrome(d, theme, frac, marks=()):
     text_c(d, (W / 2, 146), theme["name"], f, (25, 25, 40))
     text_c(d, (W / 2, 215), HANDLE, font(30, "reg"), theme["soft"])
 
+# ---------- scene change sweep (added 27 Dec 2026) ----------
+def sweep(d, theme, a):
+    """A soft diagonal band of the series accent that sweeps across the stage as a new scene starts.
+    a: 0 -> 1 over the first ~0.35 s of the scene; nothing is drawn outside that window."""
+    if a <= 0 or a >= 1: return
+    x = -300 + (W + 600) * ease(a)
+    alpha = int(70 * math.sin(math.pi * a))
+    col = tuple(theme["accent"]) + (alpha,)
+    d.polygon([(x - 120, 250), (x + 60, 250), (x - 60, 1210), (x - 240, 1210)], fill=col)
+    d.polygon([(x + 90, 250), (x + 130, 250), (x + 10, 1210), (x - 30, 1210)], fill=col)
+
 # ---------- character: "Chintu" ----------
 def character(d, cx, cy, mouth, blink, theme, s=1.0, talk=0.0, happy=0.0, curious=0.0):
     """talk (0-1): how animated Chintu is right now; lifts the eyebrows and nods the head slightly.
@@ -282,6 +293,7 @@ def render(module, out_path, workdir):
                 layer = layer.transform(layer.size, Image.AFFINE, (1, 0, 0, 0, 1, -40 * (1 - a)))
             frame.paste(layer, (0, 0), layer)
             d = ImageDraw.Draw(frame, "RGBA")
+            if i > 0: sweep(d, theme, t / 0.35)  # scene-change sweep, not on the opening scene
             chrome(d, theme, gt / total, marks)
             # word index from speech progress
             sp = (t - tm["speech0"]) / (tm["speech1"] - tm["speech0"])
